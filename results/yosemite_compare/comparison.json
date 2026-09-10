@@ -1,0 +1,39 @@
+{
+  "frames_compared": 12141,
+  "xy_separation_m": {
+    "mean": 10.55,
+    "p90": 15.88,
+    "max": 16.05,
+    "at_frame": 7798
+  },
+  "z_separation_m": {
+    "max_abs": 27.54,
+    "end": -15.93
+  },
+  "runs": [
+    {
+      "run": "KISS-ICP (lidar only)",
+      "hz": 3.4,
+      "path_length_m": 10053.91,
+      "span_ratio": 0.99998,
+      "levelling_tilt_deg": 2.698,
+      "road_median_m": 11.26,
+      "road_p90_m": 20.47,
+      "road_max_m": 25.73,
+      "dem_residual_rms_m": 22.99,
+      "odom_net_z_m": -38.6
+    },
+    {
+      "run": "Ouster LIO (lidar+IMU)",
+      "hz": 16.25,
+      "path_length_m": 10016.85,
+      "span_ratio": 1.0006,
+      "levelling_tilt_deg": 2.963,
+      "road_median_m": 7.03,
+      "road_p90_m": 13.28,
+      "road_max_m": 18.37,
+      "dem_residual_rms_m": 11.46,
+      "odom_net_z_m": -22.7
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rev8 lidar odometry, geo-referencing and semantic traversability</title>
+<meta name="description" content="Lidar odometry on an Ouster Rev8 colour lidar through Yosemite Valley: KISS-ICP vs lidar-inertial, satellite overlays, and a CLIPSeg-driven traversability map.">
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --text:#e6e6e6; --muted:#9aa3b2; --accent:#4cc9f0; --line:#2a2f3a; --good:#57d38c; --warn:#f2c14e; --bad:#ef6b6b; }
+  @media (prefers-color-scheme: light) { :root { --bg:#fafafa; --panel:#fff; --text:#1c1e24; --muted:#5b6270; --accent:#0b7fab; --line:#e3e6ec; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.65 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:24px 20px 80px; }
+  header { padding:56px 0 24px; border-bottom:1px solid var(--line); margin-bottom:32px; }
+  h1 { font-size:2.1rem; line-height:1.2; margin:0 0 10px; }
+  h2 { font-size:1.45rem; margin:56px 0 12px; padding-top:8px; border-top:1px solid var(--line); }
+  h3 { font-size:1.1rem; margin:28px 0 8px; }
+  p.lead { font-size:1.15rem; color:var(--muted); max-width:820px; }
+  a { color:var(--accent); }
+  .links a { display:inline-block; margin:8px 14px 0 0; }
+  figure { margin:20px 0; }
+  figure img, figure video { width:100%; height:auto; border-radius:8px; border:1px solid var(--line); background:#000; }
+  figcaption { color:var(--muted); font-size:0.92rem; margin-top:8px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width:760px) { .grid2 { grid-template-columns:1fr; } }
+  table { border-collapse:collapse; width:100%; margin:16px 0; font-size:0.95rem; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  td.good { color:var(--good); font-weight:600; }
+  code, pre { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:0.9em; }
+  pre { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px; overflow-x:auto; }
+  .pipeline { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0; }
+  .pipeline span { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:0.92rem; }
+  .pipeline span::after { content:"→"; color:var(--muted); margin-left:12px; }
+  .pipeline span:last-child::after { content:""; margin:0; }
+  .callout { background:var(--panel); border-left:4px solid var(--warn); border-radius:0 8px 8px 0; padding:12px 16px; margin:18px 0; }
+  .callout.ok { border-left-color:var(--good); }
+  footer { margin-top:64px; color:var(--muted); font-size:0.88rem; border-top:1px solid var(--line); padding-top:16px; }
+  ul { padding-left:22px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Colour lidar through Yosemite Valley: odometry, geo-referencing and semantic traversability</h1>
+  <p class="lead">An Ouster Rev8 (OS-1-256-RGB) records range and native RGB from the same aperture at the same instant. This project runs lidar odometry on a 10 km drive, pins the trajectory to the real world with two GPS anchors, checks it against OpenStreetMap roads and a DEM, compares lidar-only against lidar-inertial, and lifts zero-shot language-driven segmentation onto the point cloud to build a traversability map.</p>
+  <div class="links">
+    <a href="https://github.com/wc466/ouster-rev8-lidar-demo">Code on GitHub</a>
+    <a href="#playback">Traversability playback video</a>
+    <a href="#imu">Lidar-only vs lidar-inertial</a>
+  </div>
+</header>
+
+<h2 id="summary">Results at a glance</h2>
+<table>
+  <tr><th></th><th>KISS-ICP (lidar only)</th><th>Ouster SDK LIO (lidar + IMU)</th></tr>
+  <tr><td>Speed on a laptop (i9-14900HX, RTX 4050)</td><td>3.4 Hz</td><td class="good">16.2 Hz</td></tr>
+  <tr><td>Path length, 12,141 scans</td><td>10,054 m</td><td>10,017 m</td></tr>
+  <tr><td>Anchor span, odometry / geodesic</td><td>1.0000</td><td>1.0006</td></tr>
+  <tr><td>Distance to nearest OSM road, median / p90 / max</td><td>11.3 / 20.5 / 25.7 m</td><td class="good">7.0 / 13.3 / 18.4 m</td></tr>
+  <tr><td>Net elevation change (SRTM: about −25 m)</td><td>−38.6 m, +45 m bow mid-route</td><td class="good">−22.7 m</td></tr>
+  <tr><td>Elevation residual vs SRTM, rms</td><td>23.0 m</td><td class="good">11.5 m</td></tr>
+</table>
+<div class="callout ok">The IMU's decisive win is pitch. Lidar-only ICP on a tree-lined road has nothing to hold pitch, so the elevation profile bows by 45 m over 10 km; the accelerometer pins roll and pitch to gravity and the profile tracks the valley floor.</div>
+
+<h2 id="pipeline">Pipeline</h2>
+<div class="pipeline">
+  <span>OSF recording (62 GB)</span><span>RANGE → XYZ, RGB, IMU</span><span>odometry (KISS-ICP or LIO)</span><span>coloured voxel map</span><span>two-anchor geo-reference</span><span>OSM / DEM / satellite checks</span><span>CLIPSeg on panoramas</span><span>labels lifted onto points</span><span>traversability grid + playback</span>
+</div>
+<p>Everything runs on a laptop with a 6 GB GPU. The recording is read lazily through the Ouster SDK's index; nothing is ever loaded whole.</p>
+
+<h2 id="odometry">1. Lidar odometry and the coloured map</h2>
+<p>KISS-ICP is scan-to-map ICP with an adaptive threshold, no features, no loop closure and no IMU. It is a strong, essentially parameter-free baseline. The Rev8's native colour is carried through into a voxel map, which is exactly the coloured metric initialisation that Gaussian-splatting methods otherwise need COLMAP to approximate.</p>
+<figure><img src="assets/map_topdown_yosemite.jpg" alt="Top-down coloured lidar map of the Yosemite drive" loading="lazy">
+<figcaption>58.5 million points, 0.3 m voxels, 6.8 × 4.3 km extent. A single unbroken ribbon with no doubling is the practical sign the odometry did not fail.</figcaption></figure>
+<div class="grid2">
+  <figure><img src="assets/map_topdown_short.jpg" alt="Coloured map of the short forest road drive" loading="lazy"><figcaption>The 970 m forest-road drive used for development: tree crowns resolve individually and the road's dashed centre line survives accumulation.</figcaption></figure>
+  <figure><img src="assets/tonemap_comparison.png" alt="Tonemapping comparison on a Rev8 panorama" loading="lazy"><figcaption>The Rev8 emits linear HDR colour. Scene brightness swings ~4× between sun and forest shade, so the exposure divisor is sampled across the whole recording rather than taken from the first frame. A Reinhard rolloff (bottom) was tried and rejected as milky; a p99 clip (top) ships.</figcaption></figure>
+</div>
+
+<h2 id="georef">2. Geo-referencing against OSM, a DEM and satellite imagery</h2>
+<p>Two lat/lon anchors fix heading and position; scale is deliberately not solved for, because lidar is metric and the ratio of anchor distance to odometry distance is a drift diagnostic. Distance to the nearest drivable OpenStreetMap centerline and an SRTM elevation profile are then a <em>reference</em> — metre-level, not ground truth.</p>
+<div class="callout">The second anchor was quoted at 17:21 of playback but the odometry reached it at 20:05: at 17:21 the odometry span is 20 % short of the geodesic, at 20:05 it matches to 0.0 %, and the nearest-road residual halves. Lidar ICP cannot be 20 % short and then exactly right, so the timestamp is what was off.</div>
+<figure><img src="assets/overlay_kiss_map.jpg" alt="KISS-ICP trajectory and lidar map over satellite imagery" loading="lazy">
+<figcaption>Trajectory (cyan) and lidar map painted over Esri World Imagery at 0.94 m/px. The imagery is a visual backdrop only; the residual numbers come from OSM vector roads.</figcaption></figure>
+<div class="grid2">
+  <figure><img src="assets/crop_village_loop.jpg" alt="Village loop crop" loading="lazy"><figcaption>Village loop at full resolution. At street scale the track sits within ~5–20 m of the road: the honest accuracy of a two-anchor rigid alignment plus odometry drift.</figcaption></figure>
+  <figure><img src="assets/crop_meadow.jpg" alt="Meadow crop" loading="lazy"><figcaption>Mid-route meadow section.</figcaption></figure>
+</div>
+<figure><img src="assets/georeference_kiss.png" alt="Trajectory over OSM roads and elevation profile" loading="lazy">
+<figcaption>Lidar-only trajectory over drivable OSM roads (grey), and its elevation against the DEM: the +45 m bow is pitch drift.</figcaption></figure>
+
+<h2 id="imu">3. Lidar-only vs lidar-inertial</h2>
+<p>The Ouster SDK ships a native lidar-inertial SLAM engine. Both runs are pinned to the same two anchors, so their separation in between is the sum of their independent drifts.</p>
+<figure><img src="assets/overlay_kiss_vs_lio.jpg" alt="KISS-ICP vs LIO trajectories over satellite imagery" loading="lazy">
+<figcaption>KISS-ICP (cyan) and LIO (red) over satellite imagery.</figcaption></figure>
+<div class="grid2">
+  <figure><img src="assets/crop_max_separation.jpg" alt="Point of maximum separation" loading="lazy"><figcaption>The point of maximum separation, 16 m, beneath the cliffs mid-route.</figcaption></figure>
+  <figure><img src="assets/comparison_kiss_vs_lio.png" alt="Comparison plot" loading="lazy"><figcaption>Horizontal separation, rolling distance to road, and elevation. LIO's profile follows the valley floor; KISS-ICP's bows.</figcaption></figure>
+</div>
+
+<h2 id="traversability">4. Semantic traversability</h2>
+<p>Obstacle avoidance is a geometry problem the lidar already solves. Where language earns its place is where geometry is insufficient: a plastic bag and a rock have identical lidar signatures, tall grass reads as a wall, a curb reads as nothing. CLIPSeg — a 150 M-parameter text-prompted segmenter — labels every keyframe panorama against a list of plain-string prompts. Because the Rev8 emits pixel and point from the same aperture, lifting a label onto its lidar point is an array index: no extrinsic calibration, no projection, no occlusion reasoning.</p>
+<figure><img src="assets/clipseg_frame3000.png" alt="CLIPSeg segmentation of a Rev8 panorama" loading="lazy">
+<figcaption>Zero-shot CLIPSeg on one panorama: road, grass verges, dirt shoulder, trees and a parked car, with no training on this data.</figcaption></figure>
+<p>Votes fuse per voxel; a top-down grid then takes the lowest voxel per cell as ground, the vote-weighted class of near-ground voxels as semantics, and flags any voxel between 0.4 m and 2.5 m above ground as an obstacle — so overhanging canopy is ignored and a trunk is not.</p>
+<figure><img src="assets/traversability_yosemite.jpg" alt="Full-valley traversability map" loading="lazy">
+<figcaption>Full-valley traversability (top: green drive, yellow marginal, red blocked) and near-ground class (bottom) from 1,215 keyframes. 22 % of observed cells traversable, 40 % marginal (meadow grass), 38 % blocked.</figcaption></figure>
+
+<h3 id="playback">Frame-by-frame playback</h3>
+<p>Forward panorama, CLIPSeg overlay, and an ego-centred, heading-aligned traversability window built <em>only</em> from keyframes seen so far. A car ahead appears as a red blob on the road at that moment and is gone later — the correct causal behaviour.</p>
+<figure>
+  <video controls preload="metadata" playsinline poster="assets/playback_frame_5600.png" src="assets/playback_yosemite.mp4"></video>
+  <figcaption>1,215 keyframes (every 10th scan) at 6 fps ≈ 6× real time. 960 px version; full resolution is regenerated by <code>scripts/playback_traversability.py</code>.</figcaption>
+</figure>
+
+<h2 id="limits">Honest limits</h2>
+<ul>
+  <li><strong>No ground truth.</strong> The file has no GPS (<code>POSITION_LAT_LONG</code> is NaN). OSM centerlines and SRTM are metre-level references that validate shape, scale, heading and grade — not per-frame pose error. The sensor accepts NMEA on its position input; a receiver on the next recording is the real fix.</li>
+  <li><strong>No loop closure.</strong> Both methods are pure odometry; this route never revisits itself, so nothing is lost here, but a looping route would show a gap.</li>
+  <li><strong>The semantic layer is language-matched, not language-reasoned.</strong> CLIPSeg scores similarity to phrases; it cannot tell a fallen branch from a shadow or that a meadow is protected. Grass is a prior, not a judgement. A sparse generative-VLM layer over ambiguous cells is the natural next step.</li>
+  <li><strong>Panorama resolution.</strong> 256 rows over 45° is ~6× coarser than a consumer camera; labels are only lifted within 40 m.</li>
+</ul>
+
+<h2 id="reproduce">Reproduce</h2>
+<pre>pip install --user uv
+uv venv --python 3.10 .venv &amp;&amp; uv pip install --python .venv/bin/python -r requirements.txt
+
+.venv/bin/python scripts/run_lio.py rev8_data/yosemite_valley_rgb16_slam.osf -o output/yosemite_lio
+.venv/bin/python scripts/georeference.py output/yosemite_lio/trajectory_tum.txt \
+    --anchor 37.739747,-119.564262,0 --anchor 37.721997,-119.649880,1205 --osm output/yosemite/osm_roads.json
+.venv/bin/python scripts/run_traversability.py rev8_data/yosemite_valley_rgb16_slam.osf --trajectory output/yosemite_lio/trajectory_tum.txt
+.venv/bin/python scripts/playback_traversability.py rev8_data/yosemite_valley_rgb16_slam.osf --trajectory output/yosemite_lio/trajectory_tum.txt</pre>
+
+<footer>
+  <p>Sensor: Ouster OS-1-256-RGB (Rev8), 2048 × 10 Hz, native RGB. Odometry: <a href="https://github.com/PRBonn/kiss-icp">KISS-ICP</a> and the Ouster SDK LIO engine. Segmentation: <a href="https://github.com/timojl/clipseg">CLIPSeg</a>. Roads © OpenStreetMap contributors. Satellite imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community. Elevation from SRTM via open-elevation. Code MIT-licensed.</p>
+</footer>
+</main>
+</body>
+</html>

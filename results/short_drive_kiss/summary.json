@@ -1,0 +1,17 @@
+{
+  "input": "rev8_data/OS-1-256-RGB_17baaf33725077dc07fa1c694c0cfcdef97eba9d_2048x10_20260427_142550_rgb16_slam.osf",
+  "frames": 802,
+  "seconds": 182.54,
+  "hz": 4.39,
+  "path_length_m": 970.34,
+  "start_to_end_m": 799.82,
+  "config": {
+    "min_range": 1.0,
+    "max_range": 100.0,
+    "icp_voxel_size": 1.0,
+    "deskew": true
+  },
+  "map_points": 19496027,
+  "map_voxel_m": 0.15,
+  "hdr_exposure": 17.656
+}

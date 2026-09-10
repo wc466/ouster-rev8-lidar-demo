@@ -1,0 +1,22 @@
+{
+  "keyframes": 81,
+  "stride": 10,
+  "seconds": 79.3,
+  "labelled_points": 30623075,
+  "voxels": 2886876,
+  "grid_cells_observed": 680874,
+  "traversable_fraction": 0.2006,
+  "blocked_fraction": 0.4024,
+  "pixel_class_share": {
+    "paved road": 0.1746,
+    "gravel or dirt road": 0.0056,
+    "grass": 0.2076,
+    "rock": 0.0381,
+    "tree": 0.5511,
+    "vehicle": 0.0046,
+    "person": 0.0,
+    "water": 0.0052,
+    "building": 0.0001,
+    "sky": 0.013
+  }
+}

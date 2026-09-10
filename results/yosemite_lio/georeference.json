@@ -1,0 +1,26 @@
+{
+  "poses": 12141,
+  "duration_s": 1214.0,
+  "levelling_tilt_deg": 2.963,
+  "heading_deg": -197.436,
+  "anchor_frames": [
+    0,
+    12050
+  ],
+  "odom_span_m": 7787.1,
+  "geodesic_span_m": 7791.8,
+  "span_ratio": 1.0006,
+  "dist_to_nearest_road_m": {
+    "median": 7.03,
+    "p90": 13.28,
+    "max": 18.37
+  },
+  "dem": {
+    "dem_start_m": 1226.0,
+    "dem_end_m": 1201.0,
+    "dem_net_change_m": -25.0,
+    "odom_net_change_m": -22.7,
+    "residual_rms_m": 11.46,
+    "residual_max_m": 27.33
+  }
+}

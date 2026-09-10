@@ -1,0 +1,14 @@
+{
+  "input": "rev8_data/OS-1-256-RGB_17baaf33725077dc07fa1c694c0cfcdef97eba9d_2048x10_20260427_142550_rgb16_slam.osf",
+  "method": "ouster-sdk LIO (lidar-inertial)",
+  "frames": 802,
+  "seconds": 50.83,
+  "hz": 15.78,
+  "path_length_m": 969.15,
+  "start_to_end_m": 800.36,
+  "config": {
+    "min_range": 1.0,
+    "max_range": 100.0,
+    "voxel_size": 1.0
+  }
+}

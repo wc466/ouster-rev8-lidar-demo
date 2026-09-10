@@ -1,0 +1,8 @@
+{
+  "grid_cells_observed": 7055787,
+  "observed_area_m2": 440986.7,
+  "traversable_fraction": 0.2199,
+  "marginal_fraction": 0.4016,
+  "blocked_fraction": 0.3785,
+  "render_reduction": 5
+}
