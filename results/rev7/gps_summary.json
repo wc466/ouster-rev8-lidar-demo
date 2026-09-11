@@ -1,0 +1,27 @@
+{
+  "frames": 7698,
+  "duration_s": 769.7,
+  "gps_hz": 0.89,
+  "track_length_m": 2493.7,
+  "start_to_end_m": 1.28,
+  "bbox": [
+    37.76043166666667,
+    -122.42261666666667,
+    37.76871833333333,
+    -122.40452833333333
+  ],
+  "lat0": 37.7639,
+  "lon0": -122.41416166666667,
+  "osm": {
+    "roads": 1294,
+    "buildings": 1413,
+    "buildings_with_height": 1154
+  },
+  "gps_dist_to_road_m": {
+    "median": 1.83,
+    "p90": 6.58,
+    "max": 10.04,
+    "moving_median": 1.35,
+    "moving_p90": 5.74
+  }
+}

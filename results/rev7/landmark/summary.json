@@ -1,0 +1,36 @@
+{
+  "windows": 275,
+  "accepted": 70,
+  "align_seconds": 10.0,
+  "gps_off_from_frame": 1321,
+  "params": {
+    "input": "rev7_data/loop.osf",
+    "odometry": "output/rev7/lio/trajectory_tum.txt",
+    "gps": "output/rev7/gps_track.csv",
+    "osm": "output/rev7/osm_sf.json",
+    "gps_summary": "output/rev7/gps_summary.json",
+    "output_dir": "output/rev7/landmark",
+    "align_seconds": 10.0,
+    "align_min_dist": 150.0,
+    "stride": 20,
+    "window": 20,
+    "frame_step": 2,
+    "z_min": 1.0,
+    "z_max": 8.0,
+    "max_range": 35.0,
+    "voxel": 0.5,
+    "gain": 1.0,
+    "max_rms": 2.5,
+    "min_inliers": 150,
+    "min_obs": 0.1,
+    "gate_xy": [
+      1.5,
+      0.05
+    ],
+    "gate_yaw": [
+      1.0,
+      2.0
+    ],
+    "min_motion": 3.0
+  }
+}

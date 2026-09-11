@@ -1,0 +1,70 @@
+[
+  {
+    "name": "KISS-ICP (lidar only)",
+    "align_window_s": 10.0,
+    "align_frames": 47,
+    "align_span_s": 122.0,
+    "gps_denied": {
+      "end_error_m": 2.81,
+      "max_error_m": 5.88,
+      "median_error_m": 1.96,
+      "drift_m_per_km": 0.34
+    },
+    "ate_full_alignment": {
+      "rmse_m": 2.07,
+      "median_m": 1.64,
+      "max_m": 5.89
+    }
+  },
+  {
+    "name": "Ouster LIO (lidar+IMU)",
+    "align_window_s": 10.0,
+    "align_frames": 47,
+    "align_span_s": 122.0,
+    "gps_denied": {
+      "end_error_m": 2.67,
+      "max_error_m": 6.18,
+      "median_error_m": 2.1,
+      "drift_m_per_km": 0.76
+    },
+    "ate_full_alignment": {
+      "rmse_m": 2.12,
+      "median_m": 1.73,
+      "max_m": 5.85
+    }
+  },
+  {
+    "name": "LIO + landmarks (online filter)",
+    "align_window_s": 10.0,
+    "align_frames": 47,
+    "align_span_s": 122.0,
+    "gps_denied": {
+      "end_error_m": 76.53,
+      "max_error_m": 78.18,
+      "median_error_m": 7.19,
+      "drift_m_per_km": 14.67
+    },
+    "ate_full_alignment": {
+      "rmse_m": 19.61,
+      "median_m": 9.2,
+      "max_m": 69.84
+    }
+  },
+  {
+    "name": "LIO + landmarks (batch pose graph)",
+    "align_window_s": 10.0,
+    "align_frames": 47,
+    "align_span_s": 122.0,
+    "gps_denied": {
+      "end_error_m": 74.26,
+      "max_error_m": 75.83,
+      "median_error_m": 7.3,
+      "drift_m_per_km": 15.57
+    },
+    "ate_full_alignment": {
+      "rmse_m": 19.67,
+      "median_m": 9.47,
+      "max_m": 69.36
+    }
+  }
+]

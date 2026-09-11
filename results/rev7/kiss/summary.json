@@ -1,0 +1,9 @@
+{
+  "input": "rev7_data/loop.osf",
+  "method": "KISS-ICP (lidar only)",
+  "frames": 7698,
+  "seconds": 717.7,
+  "hz": 10.7,
+  "path_length_m": 2477.63,
+  "start_to_end_m": 3.48
+}

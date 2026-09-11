@@ -20,6 +20,80 @@ read lazily through the Ouster SDK index.
 
 ---
 
+## Part 1 — Rev8, Yosemite Valley
+
+See the sections below.
+
+## Part 2 — GPS-denied navigation with map landmarks (Rev7, San Francisco)
+
+`rev7_data/loop.osf`: OS-1-128, 7,698 scans, 12:49, a 2.49 km loop through
+the Mission District that closes to 1.3 m, with 1 Hz DGPS embedded as
+`$GPRMC`. Everything below is scored against that GPS after correcting its
+0.9 s embedding latency (found by minimising ATE over a time shift; it takes
+the odometry ATE from 5.8 m to 2.1 m, i.e. to the DGPS noise floor).
+
+**GPS accuracy from the map** (a car can only be on the street): distance to
+the nearest drivable OSM centerline, median 1.35 m / p90 5.7 m while moving,
+with ~1.5-3 m of lane offset inherent -> ~2-3 m accuracy.
+
+**Prime, then GPS off.** Trajectories are aligned to GPS on an initial window
+and GPS is never used again. With 1 Hz fixes at 2-3 m and a car creeping at
+0.5-1 m/s through its first minute, "10 s of GPS" fixes heading to only about
+15 degrees; 150 m of travel (~one block) gets under 1 degree. The nominal
+prime is therefore 150 m; an 80 m prime (2.9 degree heading error) is the
+stress case.
+
+| GPS-denied, 2.49 km loop | median | max | end | drift |
+|---|---|---|---|---|
+| KISS-ICP (lidar only) | **1.96 m** | 5.9 m | 2.8 m | 0.34 m/km |
+| Ouster LIO (lidar + IMU) | 2.10 m | 6.2 m | 2.7 m | 0.76 m/km |
+| LIO + OSM landmarks, online filter | 4.28 m | 12.4 m | 2.9 m | - |
+| LIO + OSM landmarks, batch pose graph | 4.44 m | 7.8 m | 4.0 m | - |
+| *stress: 80 m prime* — LIO only | 17.6 m | 36.7 m | 4.8 m | |
+| *stress: 80 m prime* — LIO + landmarks, batch | 12.7 m | 31.0 m | 27.5 m | |
+
+What this says:
+
+- **Lidar-only and lidar-inertial are tied** on this loop, both at the GPS
+  noise floor. Flat, slow, geometry-rich urban driving does not exercise the
+  IMU; the Yosemite drive (Part 1) is where it mattered.
+- **The landmark mechanism works** — facade points from the odometry submap
+  matched by 2D point-to-line ICP to OSM building outlines (LOD1 block model,
+  1,413 buildings, 82% with height tags) converge on most windows with ~1,000
+  inliers and 1.5 m rms — but on this route it **does not beat odometry**.
+  With no drift left to remove, the constraints inject OSM's own 1-3 m
+  digitisation error. Under the weak prime it recovers part of the heading
+  error (17.6 -> 12.7 m median) but not all, and the final leg drags: the map
+  itself appears offset there.
+- Two failure modes had to be engineered around, both instructive. In a grid
+  city the wall normals are 90-degree symmetric, so an ungated match can
+  rotate onto the wrong orientation with full confidence (one 66-degree
+  correction sent the filter 800 m astray); and a per-window gate alone still
+  allowed a lateral jump onto the parallel street one block over. The
+  shipped gate bounds each correction by odometry's actual drift budget since
+  the last accepted match (1.5 m + 5% of distance; 1 deg + 2 deg/km), skips
+  stationary windows, and feeds each match's own ICP information matrix into
+  the pose graph so unobserved directions carry no weight.
+- Where landmarks would earn their keep: routes long enough for odometry
+  drift to exceed map error (>~5 km at 0.8 m/km), a map-quality model per
+  building, and a proper estimator (covariance-weighted EKF or factor graph)
+  in place of gates.
+
+**VGGT on a satellite tile** (the "reconstruct the map in 3D" idea): on a
+single orthorectified nadir view a feed-forward multi-view model has no
+parallax to work with. It returns a roof-versus-street relative layout
+(depth 0.91-0.98 in relative units), no scale and no facades — strictly less
+than the OSM footprints already give as exact polygons. It also does not fit
+a 6 GB GPU in fp32 and hits an fp32-only layer in bf16; the test ran on CPU.
+Multi-view oblique imagery (a drone) is what would make it applicable.
+
+Scripts: `rev7_gps_check.py` (GPS track, OSM fetch, accuracy), `run_lio.py`
+/ `run_odometry.py` (baselines), `rev7_landmark_nav.py` (prime -> GPS off ->
+facade matching -> online filter and batch pose graph), `rev7_evaluate.py`
+(GPS-denied and full-alignment scoring, latency correction),
+`rev7_overlay.py` (satellite overlay), `vggt_satellite_test.py`. Library:
+`src/osm3d.py` (LOD1 model), `src/landmark_match.py` (matcher, 2D pose graph).
+
 ## Pipeline details
 
 ## Setup

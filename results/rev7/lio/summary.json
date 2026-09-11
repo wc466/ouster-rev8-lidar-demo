@@ -1,0 +1,10 @@
+{
+  "input": "rev7_data/loop.osf",
+  "method": "ouster-sdk LIO (lidar-inertial)",
+  "frames": 7698,
+  "seconds": 467.5,
+  "hz": 16.5,
+  "path_length_m": 2470.28,
+  "start_to_end_m": 3.28,
+  "note": "plot/summary regenerated after a numpy swap crashed the original run's final step"
+}

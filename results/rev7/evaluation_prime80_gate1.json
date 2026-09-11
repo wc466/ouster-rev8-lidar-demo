@@ -1,0 +1,53 @@
+[
+  {
+    "name": "LIO, 80 m GPS prime only",
+    "align_window_s": 10.0,
+    "align_frames": 47,
+    "align_span_s": 122.0,
+    "gps_denied": {
+      "end_error_m": 4.75,
+      "max_error_m": 36.69,
+      "median_error_m": 17.64,
+      "drift_m_per_km": -0.37
+    },
+    "ate_full_alignment": {
+      "rmse_m": 2.12,
+      "median_m": 1.73,
+      "max_m": 5.85
+    }
+  },
+  {
+    "name": "LIO + landmarks (online), 80 m prime",
+    "align_window_s": 10.0,
+    "align_frames": 47,
+    "align_span_s": 122.0,
+    "gps_denied": {
+      "end_error_m": 77.14,
+      "max_error_m": 78.88,
+      "median_error_m": 4.64,
+      "drift_m_per_km": 17.06
+    },
+    "ate_full_alignment": {
+      "rmse_m": 19.6,
+      "median_m": 9.73,
+      "max_m": 69.8
+    }
+  },
+  {
+    "name": "LIO + landmarks (batch), 80 m prime",
+    "align_window_s": 10.0,
+    "align_frames": 47,
+    "align_span_s": 122.0,
+    "gps_denied": {
+      "end_error_m": 77.45,
+      "max_error_m": 79.02,
+      "median_error_m": 5.18,
+      "drift_m_per_km": 17.69
+    },
+    "ate_full_alignment": {
+      "rmse_m": 19.78,
+      "median_m": 9.38,
+      "max_m": 69.66
+    }
+  }
+]
